@@ -74,6 +74,23 @@ def randomize_nobles(name, output_func):
                 add_noble_career_to_sim(output_func, sim_info)
 
 
+def fix_nobles(output_func):
+    fixed_count = 0
+
+    for sim_info in services.sim_info_manager().get_all():
+        career_instance = getCareerInstance(sim_info)
+        if career_instance is None:
+            continue
+
+        if career_instance.level > 1:
+            career_instance.demote(1)
+        career_instance.promote(1)
+        fixed_count += 1
+        output_func(f"Fixed Noble career for {get_full_name(sim_info)}")
+
+    output_func(f"Fixed Noble careers for {fixed_count} Sims.")
+
+
 def getCareerInstance(sim_info, career_id = Constants.NOBLE):
     career_manager = services.get_instance_manager(Types.CAREER)
     career_target = career_manager.get(career_id) 

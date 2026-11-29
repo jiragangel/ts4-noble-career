@@ -24,6 +24,11 @@ def _randomize_nobles(name: str = '', _connection=None):
     output = sims4.commands.CheatOutput(_connection)
     career_service.randomize_nobles(name, output)
 
+@sims4.commands.Command('fix_nobles', command_type=sims4.commands.CommandType.Live)
+def _fix_nobles(_connection=None):
+    output = sims4.commands.CheatOutput(_connection)
+    career_service.fix_nobles(output)
+
 @sims4.commands.Command('add_random_career', command_type=sims4.commands.CommandType.Live)
 def _add_random_career(last_name: str = '', _connection=None):
     output = sims4.commands.CheatOutput(_connection)
@@ -55,6 +60,7 @@ def _jira_help(option: int = 0, *args, _connection=None):
     commands = [
         'increase_fame_for_nobles',
         'randomize_nobles [name]',
+        'fix_nobles',
         'add_random_career [last_name]',
         'find_partner [first_name] [last_name]',
         'set_all_household_funds [amount=100000]',
@@ -89,6 +95,7 @@ def _jira_help(option: int = 0, *args, _connection=None):
     command_handlers = {
         'increase_fame_for_nobles': _increase_fame_for_nobles,
         'randomize_nobles [name]': _randomize_nobles,
+        'fix_nobles': _fix_nobles,
         'add_random_career [last_name]': _add_random_career,
         'find_partner [first_name] [last_name]': _find_partner,
         'set_all_household_funds [amount=100000]': _set_all_household_funds,
