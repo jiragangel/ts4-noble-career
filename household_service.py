@@ -310,7 +310,6 @@ def move_young_adult_without_noble_parent(sim_info, output_func):
             or persistence_service is None
             or venue_service is None
         ):
-            log_notification(sim_info,"Household, Sim, persistence, or venue service not found.")
             return False
 
         source_household = sim_info.household
@@ -387,11 +386,6 @@ def move_young_adult_without_noble_parent(sim_info, output_func):
                 Gender.MALE: Gender.FEMALE,
             }.get(sim_info.gender)
             if opposite_gender is None:
-                log_notification(sim_info,
-                    f"Could not find an opposite-sex spouse for "
-                    f"{sim_info.first_name} {sim_info.last_name}: "
-                    "the Sim's gender is not male or female."
-                )
                 return None
 
             existing_spouse = get_spouse_info_by_id(sim_info.sim_id)
@@ -443,10 +437,6 @@ def move_young_adult_without_noble_parent(sim_info, output_func):
         def move_spouse_into_household(target_household, extra_message=""):
             spouse = find_spouse_candidate()
             if spouse is None:
-                log_notification(sim_info,
-                    f"No eligible young adult human spouse found for "
-                    f"{sim_info.first_name} {sim_info.last_name}. " + extra_message
-                )
                 return False
             if spouse.household is None:
                 log_notification(
@@ -775,6 +765,142 @@ def move_young_adult_without_noble_parent(sim_info, output_func):
             f"Error processing young adult age-up for "
             f"{getattr(sim_info, 'first_name', 'unknown')} "
             f"{getattr(sim_info, 'last_name', 'Sim')}: {e}"
+        )
+        return False
+
+def find_and_move_adult_spouse(sim_info, output_func):
+    if sim_info is None or sim_info.spouse_sim_id:
+        return False
+
+    household_manager = services.household_manager()
+    sim_info_manager = services.sim_info_manager()
+    target_household = sim_info.household
+    if household_manager is None or sim_info_manager is None:
+        output_func("Household or Sim info manager not found.")
+        return False
+    if target_household is None:
+        output_func(
+            f"Could not find a spouse for {sim_info.first_name} "
+            f"{sim_info.last_name}: current household not found."
+        )
+        return False
+
+    opposite_gender = {
+        Gender.FEMALE: Gender.MALE,
+        Gender.MALE: Gender.FEMALE,
+    }.get(sim_info.gender)
+    if opposite_gender is None:
+        output_func(
+            f"Could not find an opposite-sex spouse for "
+            f"{sim_info.first_name} {sim_info.last_name}: "
+            "the Sim's gender is not male or female."
+        )
+        return False
+
+    candidates = [
+        candidate
+        for candidate in sim_info_manager.get_all()
+        if candidate is not None
+        and candidate.sim_id != sim_info.sim_id
+        and candidate.household is not None
+        and candidate.household.id != target_household.id
+        and candidate.gender == opposite_gender
+        and (candidate.is_young_adult or candidate.is_adult)
+        and candidate.species == Species.HUMAN
+        and not candidate.is_ghost
+        and not candidate.spouse_sim_id
+        and not get_children_of_sim(candidate)
+    ]
+    spouse = random.choice(candidates) if candidates else None
+    if spouse is None:
+        output_func(
+            f"No eligible young adult or adult spouse found for "
+            f"{sim_info.first_name} {sim_info.last_name}."
+        )
+        return False
+
+    relationship_bit_manager = services.get_instance_manager(
+        Types.RELATIONSHIP_BIT
+    )
+    statistic_manager = services.get_instance_manager(Types.STATISTIC)
+    if relationship_bit_manager is None or statistic_manager is None:
+        output_func("Could not load relationship managers for marriage.")
+        return False
+
+    married_bit = relationship_bit_manager.get(Constants.MARRIED)
+    has_met_bit = relationship_bit_manager.get(Constants.HAS_MET)
+    friendship_stat = statistic_manager.get(Constants.FRIENDSHIP)
+    romance_stat = statistic_manager.get(Constants.ROMANCE)
+    if (
+        married_bit is None
+        or has_met_bit is None
+        or friendship_stat is None
+        or romance_stat is None
+    ):
+        output_func("Could not load relationship tuning for marriage.")
+        return False
+
+    source_household = spouse.household
+    source_zone_id = source_household.home_zone_id
+    source_lot_cleared = False
+    spouse_moved = False
+    marriage_started = False
+    spouse_original_last_name = spouse.last_name
+    try:
+        if source_household.household_size == 1:
+            source_household.clear_household_lot_ownership()
+            source_lot_cleared = True
+
+        moved = household_manager.switch_sim_from_household_to_target_household(
+            spouse, source_household, target_household
+        )
+        if not moved:
+            raise RuntimeError("The spouse could not be transferred.")
+        spouse_moved = True
+
+        marriage_started = True
+        sim_info.relationship_tracker.add_relationship_bit(
+            spouse.sim_id, married_bit
+        )
+        sim_info.relationship_tracker.add_relationship_bit(
+            spouse.sim_id, has_met_bit
+        )
+        sim_info.relationship_tracker.set_relationship_score(
+            spouse.sim_id, 100, friendship_stat
+        )
+        sim_info.relationship_tracker.set_relationship_score(
+            spouse.sim_id, 100, romance_stat
+        )
+        spouse.last_name = sim_info.last_name
+        return True
+    except Exception as e:
+        if spouse_moved:
+            try:
+                moved_back = household_manager.switch_sim_from_household_to_target_household(
+                    spouse, target_household, source_household
+                )
+                if not moved_back:
+                    raise RuntimeError(
+                        "The spouse could not be returned to their household."
+                    )
+            except Exception as rollback_error:
+                output_func(
+                    f"Error returning spouse {spouse.first_name} "
+                    f"{spouse.last_name} to their household: {rollback_error}"
+                )
+        if marriage_started:
+            try:
+                sim_info.relationship_tracker.remove_relationship_bit(
+                    spouse.sim_id, married_bit
+                )
+                spouse.last_name = spouse_original_last_name
+            except Exception as rollback_error:
+                output_func(f"Error removing incomplete marriage: {rollback_error}")
+        if source_lot_cleared and source_household.home_zone_id == 0:
+            source_household.set_household_lot_ownership(zone_id=source_zone_id)
+        output_func(
+            f"Error moving and marrying {spouse.first_name} "
+            f"{spouse.last_name}: {e}"
         )
         return False
 

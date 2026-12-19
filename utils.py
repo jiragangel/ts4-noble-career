@@ -21,11 +21,33 @@ def write_to_log(message):
     with open(LOG_FILE_PATH, 'a', encoding='utf-8') as f:
         f.write(f"{message}\n")
 
-def log_notification(sim_info, message, sim_info_2 = None):
+def is_noble_or_child_of_noble(sim_info):
+    if sim_info is None:
+        return False
+
+    from career_service import getCareerInstance
+
+    is_noble_or_child = getCareerInstance(sim_info) is not None
+    genealogy = getattr(sim_info, "genealogy", None)
+    if not is_noble_or_child and genealogy is not None:
+        sim_info_manager = services.sim_info_manager()
+        if sim_info_manager is not None:
+            for parent_id in genealogy.get_parent_sim_ids_gen():
+                parent = sim_info_manager.get(parent_id)
+                if parent is not None and getCareerInstance(parent) is not None:
+                    is_noble_or_child = True
+                    break
+
+    return is_noble_or_child
+
+def log_notification(sim_info, message, sim_info_2 = None, title = "Noble Career"):
+    if not is_noble_or_child_of_noble(sim_info) and not is_noble_or_child_of_noble(sim_info_2):
+        return
+
     write_to_log(message)
     notification = UiDialogNotification.TunableFactory().default(
         sim_info,
-        title=lambda **kwargs: LocalizationHelperTuning.get_raw_text("Noble Career"),
+        title=lambda **kwargs: LocalizationHelperTuning.get_raw_text(title),
         text=lambda **kwargs: LocalizationHelperTuning.get_raw_text(message),
     )
     icon_overrides = {

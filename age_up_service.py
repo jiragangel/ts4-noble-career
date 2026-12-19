@@ -8,6 +8,7 @@ logger = sims4.log.Logger("NobleCareerAgeUp")
 
 def _move_young_adult_after_age_up(original, self, *args, **kwargs):
     was_teen = self.is_teen
+    was_adult = self.is_adult
     result = original(self, *args, **kwargs)
 
     if was_teen and self.is_young_adult:
@@ -19,6 +20,20 @@ def _move_young_adult_after_age_up(original, self, *args, **kwargs):
         except Exception as e:
             logger.error(
                 "Failed to process young adult age-up for {} {}: {}",
+                self.first_name,
+                self.last_name,
+                e,
+            )
+
+    if not was_adult and self.is_adult and not self.spouse_sim_id:
+        try:
+            household_service.find_and_move_adult_spouse(
+                self,
+                lambda message: logger.info("{}", message),
+            )
+        except Exception as e:
+            logger.error(
+                "Failed to find a spouse after adult age-up for {} {}: {}",
                 self.first_name,
                 self.last_name,
                 e,
