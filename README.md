@@ -29,3 +29,11 @@ flowchart TD
     O -- Yes --> P["Keep Sim in the current household"]
     O -- No --> N
 ```
+
+## Unmarried Club
+
+Run `populate_unmarried_club` to update the club named `unmarried`. The command
+removes existing members who are married or have children, except for the
+active Sim, then adds human young adult and adult Sims who are neither married
+nor parents. It also removes members with a Noble career from the club named
+`no adults allowed`.
