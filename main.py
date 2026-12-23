@@ -39,6 +39,18 @@ def _find_partner(first_name: str = '', last_name: str = '', _connection=None):
     output = sims4.commands.CheatOutput(_connection)
     social_service.find_and_marry_partner(first_name, last_name, output)
 
+@sims4.commands.Command(
+    'marry_and_move_sim',
+    command_type=sims4.commands.CommandType.Cheat,
+)
+def _marry_and_move_sim(
+    first_full_name: str = '',
+    second_full_name: str = '',
+    _connection=None,
+):
+    output = sims4.commands.CheatOutput(_connection)
+    social_service.marry_and_move_sim(first_full_name, second_full_name, output)
+
 @sims4.commands.Command('set_all_household_funds', command_type=sims4.commands.CommandType.Cheat)
 def _set_all_household_funds(amount: int = 100000, _connection=None):
     output = sims4.commands.CheatOutput(_connection)
@@ -70,6 +82,7 @@ def _jira_help(option: int = 0, *args, _connection=None):
         'fix_nobles',
         'add_random_career [last_name]',
         'find_partner [first_name] [last_name]',
+        'marry_and_move_sim "<first full name>" "<second full name>"',
         'set_all_household_funds [amount=100000]',
         'randomize_new_occults',
         'cleanup_hybrids',
@@ -106,6 +119,7 @@ def _jira_help(option: int = 0, *args, _connection=None):
         'fix_nobles': _fix_nobles,
         'add_random_career [last_name]': _add_random_career,
         'find_partner [first_name] [last_name]': _find_partner,
+        'marry_and_move_sim "<first full name>" "<second full name>"': _marry_and_move_sim,
         'set_all_household_funds [amount=100000]': _set_all_household_funds,
         'randomize_new_occults': _randomize_new_occults,
         'cleanup_hybrids': _cleanup_hybrids,
