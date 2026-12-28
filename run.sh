@@ -42,6 +42,6 @@ mkdir -p "$TARGET_DIR"
 # Move and rename to .ts4script in one go
 mv "$MOD_NAME.zip" "$TARGET_DIR/$MOD_NAME.ts4script"
 
-echo "Done! Mod built successfully at: $TARGET_DIR/$MOD_NAME.ts4script"
+echo "[$(date '+%Y-%m-%d %H:%M:%S')] Done! Mod built successfully at: $TARGET_DIR/$MOD_NAME.ts4script"
 
 find . -name "*.pyc" -delete
