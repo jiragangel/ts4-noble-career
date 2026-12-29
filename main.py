@@ -67,11 +67,11 @@ def _cleanup_hybrids(_connection=None):
     occult_service.cleanup_hybrids(output)
 
 @sims4.commands.Command(
-    'populate_unmarried_club',
+    'populate_clubs',
     command_type=sims4.commands.CommandType.Live,
 )
-def _populate_unmarried_club(_connection=None):
-    social_service.populate_unmarried_club(sims4.commands.CheatOutput(_connection))
+def _populate_clubs(_connection=None):
+    social_service.populate_clubs(sims4.commands.CheatOutput(_connection))
 
 @sims4.commands.Command('jira.help', command_type=sims4.commands.CommandType.Cheat)
 def _jira_help(option: int = 0, *args, _connection=None):
@@ -86,7 +86,7 @@ def _jira_help(option: int = 0, *args, _connection=None):
         'set_all_household_funds [amount=100000]',
         'randomize_new_occults',
         'cleanup_hybrids',
-        'populate_unmarried_club',
+        'populate_clubs',
         'jira.help [option]',
         'rename_married_sims',
         'rename_unmarried_sims',
@@ -123,7 +123,7 @@ def _jira_help(option: int = 0, *args, _connection=None):
         'set_all_household_funds [amount=100000]': _set_all_household_funds,
         'randomize_new_occults': _randomize_new_occults,
         'cleanup_hybrids': _cleanup_hybrids,
-        'populate_unmarried_club': _populate_unmarried_club,
+        'populate_clubs': _populate_clubs,
         'jira.help [option]': _jira_help,
         'rename_married_sims': _randomize_townie_marriage_names,
         'rename_unmarried_sims': _rename_unmarried_sims,

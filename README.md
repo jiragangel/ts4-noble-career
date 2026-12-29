@@ -32,7 +32,7 @@ flowchart TD
 
 ## Unmarried Club
 
-Run `populate_unmarried_club` to update the club named `unmarried`. The command
+Run `populate_clubs` to update the club named `unmarried`. The command
 removes existing members who are married or have children, except for the
 active Sim, and removes nobles and their children. It then adds human teen,
 young adult, and adult Sims who are neither married nor parents and are not

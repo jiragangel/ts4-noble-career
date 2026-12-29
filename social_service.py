@@ -6,91 +6,95 @@ from utils import (
     get_children_of_sim,
     get_full_name,
     is_noble_or_child_of_noble,
+    log_notification,
 )
 import services # type: ignore
 from sims4.resources import Types # type: ignore
 from tuning_ids import Constants
 from sims.sim_info_types import Species # type: ignore
 
-def populate_unmarried_club(output_func):
+def get_clubs_by_name(name, output_func):
     club_service = services.get_club_service()
-    sim_manager = services.sim_info_manager()
     if club_service is None:
         output_func("Club service not found.")
-        return
-
+        return None
     clubs_by_name = {
         club._name.casefold(): club
         for club in club_service.clubs
         if isinstance(club._name, str)
     }
-    unmarried_club = clubs_by_name.get("unmarried")
+    return clubs_by_name.get(name)
+
+def populate_unmarried_club(output_func):
+    unmarried_club = get_clubs_by_name("unmarried", output_func)
     if unmarried_club is None:
         output_func('Could not find a club named "unmarried".')
-    elif sim_manager is None:
+        return
+
+    sim_manager = services.sim_info_manager()
+    if sim_manager is None:
         output_func('Could not populate "unmarried": Sim info manager not found.')
-    else:
-        active_sim_info = services.active_sim_info()
-        removed_count = 0
-        noble_removed_count = 0
-        for member in list(unmarried_club.members):
-            if member is None:
-                continue
-            if is_noble_or_child_of_noble(member):
-                unmarried_club.remove_member(member)
-                noble_removed_count += 1
-                continue
-            if (
-                active_sim_info is not None
-                and member.sim_id == active_sim_info.sim_id
-            ):
-                continue
-            if member.spouse_sim_id or get_children_of_sim(member):
-                unmarried_club.remove_member(member)
-                removed_count += 1
+        return
 
-        member_ids = {
-            member.sim_id
-            for member in unmarried_club.members
-            if member is not None
-        }
-        added_count = 0
-        for sim_info in sim_manager.get_all():
-            if (
-                sim_info is None
-                or sim_info.species != Species.HUMAN
-                or not (
-                    sim_info.is_teen
-                    or sim_info.is_young_adult
-                    or sim_info.is_adult
-                )
-                or is_noble_or_child_of_noble(sim_info)
-                or sim_info.spouse_sim_id
-                or get_children_of_sim(sim_info)
-                or sim_info.sim_id in member_ids
-            ):
-                continue
-            unmarried_club.add_member(sim_info)
-            member_ids.add(sim_info.sim_id)
-            added_count += 1
+    active_sim_info = services.active_sim_info()
+    removed_count = 0
+    for member in list(unmarried_club.members):
+        if member is None:
+            continue
+        if is_noble_or_child_of_noble(member):
+            unmarried_club.remove_member(member)
+            removed_count += 1
+            continue
+        if (
+            active_sim_info is not None
+            and member.sim_id == active_sim_info.sim_id
+        ):
+            continue
+        if member.spouse_sim_id or get_children_of_sim(member):
+            unmarried_club.remove_member(member)
+            removed_count += 1
 
-        output_func(
-            f'Updated "unmarried": removed {removed_count} married or parent '
-            f'members, removed {noble_removed_count} nobles or children of '
-            f'nobles, and added {added_count} eligible Sims.'
-        )
+    member_ids = {
+        member.sim_id
+        for member in unmarried_club.members
+        if member is not None
+    }
+    added_count = 0
+    for sim_info in sim_manager.get_all():
+        if (
+            sim_info is None
+            or sim_info.species != Species.HUMAN
+            or not (
+                sim_info.is_teen
+                or sim_info.is_young_adult
+                or sim_info.is_adult
+            )
+            or is_noble_or_child_of_noble(sim_info)
+            or sim_info.spouse_sim_id
+            or get_children_of_sim(sim_info)
+            or sim_info.sim_id in member_ids
+        ):
+            continue
+        unmarried_club.add_member(sim_info)
+        member_ids.add(sim_info.sim_id)
+        added_count += 1
 
-    noble_club = clubs_by_name.get("no adults allowed")
+    output_func(
+        f'Updated "unmarried": removed {removed_count} sims'
+        f', and added {added_count} eligible Sims.'
+    )
+
+def populate_teen_club(output_func):
+    noble_club = get_clubs_by_name("no adults allowed", output_func)
     if noble_club is None:
         output_func('Could not find a club named "no adults allowed".')
         return
 
-    noble_removed_count = 0
+    removed_count = 0
     for member in list(noble_club.members):
-        output_func(f'Removing {get_full_name(member)} from "no adults allowed" club as {is_noble_or_child_of_noble(member)}.')
         if member is not None and is_noble_or_child_of_noble(member):
             noble_club.remove_member(member)
-            noble_removed_count += 1
+            removed_count += 1
 
     member_ids = {
         member.sim_id
@@ -98,8 +102,9 @@ def populate_unmarried_club(output_func):
         if member is not None
     }
 
+    sim_manager = services.sim_info_manager()
     added_count = 0;
-
+    
     for sim_info in sim_manager.get_all():
         if (
             sim_info is None
@@ -114,10 +119,90 @@ def populate_unmarried_club(output_func):
         added_count += 1
 
     output_func(
-        f'Removed {noble_removed_count} Sims with a Noble career from '
+        f'Removed {removed_count} Sims with a Noble career from '
         f'"no adults allowed" and added {added_count} eligible Sims.'
     )
 
+def populate_kings_and_queens_club(output_func):
+    club = get_clubs_by_name("kings and queens", output_func)
+    if club is None:
+        output_func('Could not find a club named "kings and queens".')
+        return
+
+    removed_count = 0
+    for member in list(club.members):
+        career = getCareerInstance(member)
+        log_notification(member, f"Checking {get_full_name(member)} for Kings and Queens club membership. {career.level if career else None}")
+        if career is None or career.level < 9:
+            club.remove_member(member)
+            removed_count += 1
+
+    member_ids = {
+        member.sim_id
+        for member in club.members
+        if member is not None
+    }
+
+    sim_manager = services.sim_info_manager()
+    added_count = 0;
+    
+    for sim_info in sim_manager.get_all():
+        career = getCareerInstance(sim_info)
+        if (
+            sim_info is None or career is None
+            or career.level < 9
+        ):
+            continue
+        club.add_member(sim_info)
+        member_ids.add(sim_info.sim_id)
+        added_count += 1
+
+    output_func(
+        f'Removed {removed_count} sims from "kings and queens" and added {added_count} eligible Sims.'
+    )
+
+def populate_aristocrats_club(output_func):
+    club = get_clubs_by_name("the aristocrats", output_func)
+    if club is None:
+        output_func('Could not find a club named "the aristocrats".')
+        return
+
+    removed_count = 0
+    for member in list(club.members):
+        career = getCareerInstance(member)
+        if career is None or career.level == 9:
+            club.remove_member(member)
+            removed_count += 1
+
+    member_ids = {
+        member.sim_id
+        for member in club.members
+        if member is not None
+    }
+
+    sim_manager = services.sim_info_manager()
+    added_count = 0;
+    
+    for sim_info in sim_manager.get_all():
+        career = getCareerInstance(sim_info)
+        if (
+            sim_info is None or career is None
+            or career.level == 9
+        ):
+            continue
+        club.add_member(sim_info)
+        member_ids.add(sim_info.sim_id)
+        added_count += 1
+
+    output_func(
+        f'Removed {removed_count} sims from "the aristocrats" and added {added_count} eligible Sims.'
+    )
+
+def populate_clubs(output_func):
+    populate_unmarried_club(output_func)
+    populate_teen_club(output_func)
+    populate_kings_and_queens_club(output_func)
+    populate_aristocrats_club(output_func)
 
 def get_partner(target_sim, output_func):
     sim_manager = services.sim_info_manager()

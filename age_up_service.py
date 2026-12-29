@@ -7,7 +7,7 @@ from sims.sim_info_types import Gender, Species  # type: ignore
 
 import household_service
 from tuning_ids import Constants
-from utils import is_noble_or_child_of_noble, log_notification
+from utils import get_full_name, is_noble_or_child_of_noble, log_notification
 
 logger = sims4.log.Logger("NobleCareerAgeUp")
 
@@ -75,6 +75,7 @@ def _make_female_pregnant(first_sim, second_sim):
 def _marry_sims(first_sim, second_sim):
     relationship_bit_manager = services.get_instance_manager(Types.RELATIONSHIP_BIT)
     statistic_manager = services.get_instance_manager(Types.STATISTIC)
+    new_surname = household_service.get_surname()
     if relationship_bit_manager is None or statistic_manager is None:
         return False
 
@@ -101,6 +102,13 @@ def _marry_sims(first_sim, second_sim):
     )
     first_sim.relationship_tracker.set_relationship_score(
         second_sim.sim_id, 100, romance_stat
+    )
+    first_sim.last_name = new_surname
+    second_sim.last_name = new_surname
+    log_notification(
+        first_sim,
+        f"{get_full_name(first_sim)} and {get_full_name(second_sim)} are now married.",
+        second_sim
     )
     _make_female_pregnant(first_sim, second_sim)
     return True
