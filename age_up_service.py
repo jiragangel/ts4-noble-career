@@ -59,8 +59,8 @@ def _make_female_pregnant(first_sim, second_sim):
 
         pregnancy_tracker.start_pregnancy(female, male)
         log_notification(
-            first_sim,
-            f"{female.first_name} {female.last_name} became pregnant after marriage.",
+            male,
+            f"{get_full_name(male)} and {get_full_name(female)} became pregnant after marriage.",
             female,
         )
     except Exception as pregnancy_error:
@@ -105,11 +105,6 @@ def _marry_sims(first_sim, second_sim):
     )
     first_sim.last_name = new_surname
     second_sim.last_name = new_surname
-    log_notification(
-        first_sim,
-        f"{get_full_name(first_sim)} and {get_full_name(second_sim)} are now married.",
-        second_sim
-    )
     _make_female_pregnant(first_sim, second_sim)
     return True
 
@@ -185,7 +180,6 @@ def _move_young_adult_after_age_up(original, self, *args, **kwargs):
         return result
 
     if is_noble_or_child_of_noble(self):
-        log_notification(self, "A noble has aged up!")
         spouse = _find_noble_spouse(self)
         if spouse is not None:
             household = self.household

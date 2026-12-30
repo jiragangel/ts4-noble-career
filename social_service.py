@@ -6,7 +6,6 @@ from utils import (
     get_children_of_sim,
     get_full_name,
     is_noble_or_child_of_noble,
-    log_notification,
 )
 import services # type: ignore
 from sims4.resources import Types # type: ignore
@@ -132,7 +131,6 @@ def populate_kings_and_queens_club(output_func):
     removed_count = 0
     for member in list(club.members):
         career = getCareerInstance(member)
-        log_notification(member, f"Checking {get_full_name(member)} for Kings and Queens club membership. {career.level if career else None}")
         if career is None or career.level < 9:
             club.remove_member(member)
             removed_count += 1

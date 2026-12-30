@@ -2,7 +2,7 @@ import services # type: ignore
 from sims4.resources import Types # type: ignore
 from tuning_ids import Constants
 import random
-from sims.sim_info_types import Species
+from sims.sim_info_types import Species # type: ignore
 from utils import get_full_name, write_to_log # type: ignore
 
 def add_random_career(output_func):
@@ -127,6 +127,8 @@ def iterate_sims_on_active_lot(output):
         if active_lot is None:
             return
 
+        active_household_id = services.active_household_id()
+
         # 2. Get the Sim Info Manager
         sim_info_manager = services.sim_info_manager()
         if sim_info_manager is None:
@@ -141,6 +143,16 @@ def iterate_sims_on_active_lot(output):
                     
                     # Safe to grab sim_info from the instance now
                     sim_info = sim_instance.sim_info
+                    household = getattr(sim_info, 'household', None)
+                    sim_household_id = getattr(sim_info, 'household_id', None)
+                    if sim_household_id is None and household is not None:
+                        sim_household_id = getattr(household, 'id', None)
+                        if sim_household_id is None:
+                            sim_household_id = getattr(household, 'household_id', None)
+
+                    if active_household_id is not None and sim_household_id == active_household_id:
+                        continue
+
                     add_noble_career_to_sim(output, sim_info)
                     
     except Exception as e:
