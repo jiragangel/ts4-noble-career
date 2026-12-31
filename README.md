@@ -30,14 +30,16 @@ flowchart TD
     O -- No --> N
 ```
 
-## Unmarried Club
+## Club Population
 
-Run `populate_clubs` to update the club named `unmarried`. The command
-removes existing members who are married or have children, except for the
-active Sim, and removes nobles and their children. It then adds human teen,
-young adult, and adult Sims who are neither married nor parents and are not
-nobles or children of nobles. It also removes members with a Noble career from
-the club named `no adults allowed`.
+Run `populate_clubs` to update `The Marriage Market`, `The Young Society`,
+`The Royal Crown`, and `The Noble Assembly`. Each club removes members who do
+not meet its eligibility rule and adds all matching Sims. `The Marriage
+Market` is for human teens, young adults, and adults who are neither married
+nor parents and are not nobles or children of nobles. `The Young Society` is
+limited to eligible human teens, `The Royal Crown` to Sims with a Noble career
+at level 9 or higher, and `The Noble Assembly` to Sims with a Noble career at
+a level other than 9.
 
 ## Marry and Move Sims
 

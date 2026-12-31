@@ -20,3 +20,11 @@ class Constants:
     SECRET_LOVER = 491011
     MARRIED = 15822
     DOCTOR = 107230
+
+class ClubNames:
+    THE_YOUNG_SOCIETY = 'The Young Society'
+    THE_ROYAL_CROWN = 'The Royal Crown'
+    THE_NOBLE_ASSEMBLY = 'The Noble Assembly'
+    THE_MARRIAGE_MARKET = 'The Marriage Market'
+    THE_HIGH_COUNCIL = 'The High Council'
+    THE_NOBLE_COURT = 'The Noble Court'

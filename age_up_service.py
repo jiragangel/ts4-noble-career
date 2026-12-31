@@ -75,7 +75,6 @@ def _make_female_pregnant(first_sim, second_sim):
 def _marry_sims(first_sim, second_sim):
     relationship_bit_manager = services.get_instance_manager(Types.RELATIONSHIP_BIT)
     statistic_manager = services.get_instance_manager(Types.STATISTIC)
-    new_surname = household_service.get_surname()
     if relationship_bit_manager is None or statistic_manager is None:
         return False
 
@@ -103,8 +102,7 @@ def _marry_sims(first_sim, second_sim):
     first_sim.relationship_tracker.set_relationship_score(
         second_sim.sim_id, 100, romance_stat
     )
-    first_sim.last_name = new_surname
-    second_sim.last_name = new_surname
+
     _make_female_pregnant(first_sim, second_sim)
     return True
 
